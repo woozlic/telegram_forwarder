@@ -168,7 +168,12 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     message = update.effective_message
     source = update.effective_chat
 
+    title = message.chat.title if message.chat else None
+    text = message.text or message.caption
+    date = message.date
+
     logger.info(f"Received message from chat: {source.id} (type: {source.type})")
+    logger.debug(f"Message data - title: {title}, text: {text[:50] if text else None}..., date: {date}")
 
     chat_id = str(message.chat.id)
     if not chat_id.startswith('-100'):
@@ -183,7 +188,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         if not subscriptions:
             return
 
-        logger.info(f"Получено сообщение из {chat_id}: {message}")
+        logger.info(f"Получено сообщение из {chat_id} ({title}): {text[:100] if text else '[media]'}...")
 
         for subscription in subscriptions:
             dest = subscription["destination_id"]
