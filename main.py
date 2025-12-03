@@ -1,5 +1,5 @@
 import asyncio
-from telegram import Update
+from telegram import Update, MessageOriginChannel, MessageOriginChat
 from telegram.ext import (
     ApplicationBuilder,
     CommandHandler,
@@ -10,6 +10,27 @@ from telegram.ext import (
 )
 from config import logger, get_config
 import db
+
+
+def get_forward_chat_id(message) -> int | None:
+    """
+    Извлекает ID чата из пересланного сообщения.
+    
+    Args:
+        message: Объект сообщения Telegram
+        
+    Returns:
+        int | None: ID чата-источника или None, если сообщение не переслано
+    """
+    if not message.forward_origin:
+        return None
+    
+    origin = message.forward_origin
+    if isinstance(origin, MessageOriginChannel):
+        return origin.chat.id
+    elif isinstance(origin, MessageOriginChat):
+        return origin.sender_chat.id
+    return None
 
 SOURCE, DESTINATION = range(2)
 
@@ -55,8 +76,10 @@ async def add_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
 
 
 async def source_step(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-    if update.message.forward_from_chat:
-        context.user_data['source_id'] = str(update.message.forward_from_chat.id)
+    forward_chat_id = get_forward_chat_id(update.message)
+    
+    if forward_chat_id:
+        context.user_data['source_id'] = str(forward_chat_id)
         await update.message.reply_text(MSG_HELP_ID_DESTINATION,
         parse_mode='HTML',
         disable_web_page_preview=True)
@@ -77,8 +100,10 @@ async def source_step(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
 
 
 async def destination_step(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-    if update.message.forward_from_chat:
-        destination_id = str(update.message.forward_from_chat.id)
+    forward_chat_id = get_forward_chat_id(update.message)
+    
+    if forward_chat_id:
+        destination_id = str(forward_chat_id)
     elif update.message.text and update.message.text.startswith("-100"):
         destination_id = update.message.text.strip()
     else:
