@@ -10,8 +10,18 @@ services:
       - ./logs:/app/logs
     environment:
       - TZ=Europe/Moscow
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+      - 1.1.1.1
+    networks:
+      - bot-network
     logging:
       driver: "json-file"
       options:
         max-size: "10m"
         max-file: "3"
+
+networks:
+  bot-network:
+    driver: bridge
